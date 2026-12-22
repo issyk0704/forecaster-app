@@ -1,0 +1,7 @@
+streamlit==1.68.0
+pandas==3.0.6
+numpy==2.5.3
+holidays==0.106
+yfinance==1.7.0
+tzdata==2026.5
+requests==2.34.2
