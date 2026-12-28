@@ -1,8 +1,12 @@
 import io
 import sys
 import tarfile
+from importlib import metadata
+from pathlib import Path
 
 import pytest
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 import launch
 
@@ -52,3 +56,13 @@ def test_the_new_code_is_loaded(tmp_path, monkeypatch):
     import forecaster
     assert forecaster.A == 2
     assert sum(p.endswith("src") and "forecaster-app" in p for p in sys.path) == 1
+
+
+def test_every_installed_package_has_a_fixed_version():
+    online = {"sys_platform": "linux", "platform_system": "Linux", "os_name": "posix", "extra": ""}
+    lines = Path(__file__).with_name("requirements.txt").read_text(encoding="utf-8").splitlines()
+    listed = {canonicalize_name(line.split("==")[0]) for line in lines if line and not line.startswith("#")}
+    for name in sorted(listed):
+        needs = [Requirement(r) for r in metadata.requires(name) or []]
+        brings = {canonicalize_name(r.name) for r in needs if r.marker is None or r.marker.evaluate(online)}
+        assert brings <= listed, f"{name} also brings {sorted(brings - listed)}: add them to requirements.txt"
